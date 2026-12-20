@@ -3,7 +3,8 @@ package ink.kindler.metasearch.integration.scheduler;
 import ink.kindler.metasearch.integration.service.StandardEbooksIntegration;
 import ink.kindler.metasearch.integration.service.model.StandardEbooksBook;
 import ink.kindler.metasearch.persistent.entity.Provider;
-import ink.kindler.metasearch.service.BookService;
+import ink.kindler.metasearch.service.BookSyncService;
+import ink.kindler.metasearch.service.SyncResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -13,8 +14,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class StandardEbooksIndexerTest {
@@ -26,26 +30,25 @@ class StandardEbooksIndexerTest {
   private StandardEbooksIntegration standardEbooksIntegration;
 
   @Mock
-  private BookService bookService;
+  private BookSyncService bookSyncService;
 
   @Test
-  void shouldIndexEbooksOfStandardEbooksLibrary() {
+  void shouldSyncEbooksOfStandardEbooksLibrary() {
     when(standardEbooksIntegration.retrieveAllEbooksFromFeed()).thenReturn(stubStandardEbooksBooks());
+    when(bookSyncService.sync(eq(Provider.STANDARD_EBOOKS), any())).thenReturn(new SyncResult(2, 0, 0, 0, 0, false));
 
     standardEbooksIndexer.indexEbooks();
 
-    verify(bookService).saveBooks(anyList());
-    verify(bookService).deleteAll(Provider.STANDARD_EBOOKS);
+    verify(bookSyncService).sync(eq(Provider.STANDARD_EBOOKS), any());
   }
 
   @Test
-  void shouldNotUpdateDatabaseWhenStandardEbookReturnsNoResult() {
+  void shouldNotSyncWhenStandardEbooksReturnsNoResult() {
     when(standardEbooksIntegration.retrieveAllEbooksFromFeed()).thenReturn(List.of());
 
     standardEbooksIndexer.indexEbooks();
 
-    verify(bookService, never()).deleteAll(Provider.STANDARD_EBOOKS);
-    verify(bookService, never()).saveBooks(anyList());
+    verify(bookSyncService, never()).sync(any(), any());
   }
 
   private List<StandardEbooksBook> stubStandardEbooksBooks() {
