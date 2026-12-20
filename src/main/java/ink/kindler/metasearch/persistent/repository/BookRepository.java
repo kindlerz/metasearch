@@ -39,7 +39,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
   @Query("DELETE FROM Book b WHERE b.id IN :ids")
   int deleteByIdIn(@Param("ids") Collection<Long> ids);
 
-  @Query("SELECT b.id AS id, b.sourceId AS sourceId, b.sourceHash AS sourceHash FROM Book b WHERE b.provider = :provider AND b.sourceId IS NOT NULL")
+  @Query("SELECT new ink.kindler.metasearch.persistent.projection.SourceRef(b.id, b.sourceId, b.sourceHash) FROM Book b WHERE b.provider = :provider AND b.sourceId IS NOT NULL")
   List<SourceRef> findSourceRefs(@Param("provider") Provider provider);
 
   int countByProvider(Provider provider);

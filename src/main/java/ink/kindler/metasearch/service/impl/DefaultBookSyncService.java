@@ -44,7 +44,7 @@ public class DefaultBookSyncService implements BookSyncService {
   @Override
   public SyncResult sync(Provider provider, Stream<Book> incoming) {
     var existing = bookRepository.findSourceRefs(provider).stream()
-        .collect(Collectors.toMap(SourceRef::getSourceId, Function.identity()));
+        .collect(Collectors.toMap(SourceRef::sourceId, Function.identity()));
     var seen = new HashSet<String>();
     var counts = new int[3]; // inserted, updated, unchanged
 
@@ -60,8 +60,8 @@ public class DefaultBookSyncService implements BookSyncService {
     }
 
     var missingIds = existing.values().stream()
-        .filter(ref -> !seen.contains(ref.getSourceId()))
-        .map(SourceRef::getId)
+        .filter(ref -> !seen.contains(ref.sourceId()))
+        .map(SourceRef::id)
         .toList();
     var deletionSkipped = !existing.isEmpty() && seen.size() < existing.size() * MIN_FEED_SHARE_FOR_DELETION;
     var deleted = 0;
@@ -87,10 +87,10 @@ public class DefaultBookSyncService implements BookSyncService {
       book.setSourceHash(hash);
       bookRepository.save(book);
       counts[0]++;
-    } else if (hash.equals(ref.getSourceHash())) {
+    } else if (hash.equals(ref.sourceHash())) {
       counts[2]++;
     } else {
-      var stored = bookRepository.findById(ref.getId()).orElseThrow();
+      var stored = bookRepository.findById(ref.id()).orElseThrow();
       copyContent(book, stored);
       stored.setSourceHash(hash);
       bookRepository.save(stored);

@@ -114,8 +114,8 @@ class DefaultBookSyncServiceIntegrationTest {
 
   private Long idOf(String sourceId) {
     return bookRepository.findSourceRefs(Provider.GUTENBERG).stream()
-        .filter(ref -> ref.getSourceId().equals(sourceId))
-        .findFirst().orElseThrow().getId();
+        .filter(ref -> ref.sourceId().equals(sourceId))
+        .findFirst().orElseThrow().id();
   }
 
   private Stream<Book> books(int count) {

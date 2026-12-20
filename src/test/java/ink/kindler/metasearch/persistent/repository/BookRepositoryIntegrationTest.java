@@ -104,9 +104,9 @@ class BookRepositoryIntegrationTest {
     var refs = bookRepository.findSourceRefs(Provider.STANDARD_EBOOKS);
 
     assertThat(refs).hasSize(1);
-    assertThat(refs.getFirst().getId()).isEqualTo(withSource.getId());
-    assertThat(refs.getFirst().getSourceId()).isEqualTo("se-1");
-    assertThat(refs.getFirst().getSourceHash()).isEqualTo("h1");
+    assertThat(refs.getFirst().id()).isEqualTo(withSource.getId());
+    assertThat(refs.getFirst().sourceId()).isEqualTo("se-1");
+    assertThat(refs.getFirst().sourceHash()).isEqualTo("h1");
   }
 
   @Test

@@ -1,9 +1,5 @@
 package ink.kindler.metasearch.persistent.projection;
 
-public interface SourceRef {
-  Long getId();
-
-  String getSourceId();
-
-  String getSourceHash();
+// A record, not an interface projection: interface proxies cost ~1 KB each, too much for 75k Gutenberg books
+public record SourceRef(Long id, String sourceId, String sourceHash) {
 }
