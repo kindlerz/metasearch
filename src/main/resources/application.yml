@@ -27,7 +27,7 @@ standard-ebooks:
 gutenberg:
   rdf-url: https://www.gutenberg.org/cache/epub/feeds/rdf-files.tar.bz2
   download-timeout: 15m
-  cron: "0 0 3 * * SUN"
+  cron: "0 15 19 * * SUN"
 
 gutenberg-australia:
   enabled: true

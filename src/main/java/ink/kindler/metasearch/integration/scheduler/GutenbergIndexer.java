@@ -24,7 +24,7 @@ public class GutenbergIndexer {
     this.bookSyncService = bookSyncService;
   }
 
-  @Scheduled(cron = "${gutenberg.cron}")
+  @Scheduled(cron = "${gutenberg.cron}", zone = "Europe/Berlin")
   @SchedulerLock(name = "GutenbergIndexer", lockAtMostFor = "3h")
   public void indexBooks() {
     logger.info("Started Gutenberg indexer");
