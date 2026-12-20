@@ -1,6 +1,7 @@
 package ink.kindler.metasearch.service.impl;
 
 import ink.kindler.metasearch.persistent.entity.Book;
+import ink.kindler.metasearch.persistent.entity.BookSummary;
 import ink.kindler.metasearch.persistent.entity.Provider;
 import ink.kindler.metasearch.persistent.projection.SourceRef;
 import ink.kindler.metasearch.persistent.repository.BookRepository;
@@ -46,15 +47,20 @@ public class DefaultBookSyncService implements BookSyncService {
     var existing = bookRepository.findSourceRefs(provider).stream()
         .collect(Collectors.toMap(SourceRef::sourceId, Function.identity()));
     var seen = new HashSet<String>();
-    var counts = new int[3]; // inserted, updated, unchanged
+    var counts = new int[4]; // inserted, updated, unchanged, failed
 
     var chunk = new ArrayList<Book>(CHUNK_SIZE);
     var iterator = incoming.iterator();
     while (iterator.hasNext()) {
-      chunk.add(iterator.next());
-      if (chunk.size() == CHUNK_SIZE || !iterator.hasNext()) {
-        // Each chunk commits on its own, so a large feed never becomes one huge transaction
-        transactionTemplate.executeWithoutResult(status -> chunk.forEach(book -> syncBook(book, existing, seen, counts)));
+      var book = iterator.next();
+      if (book.getSourceId() != null && seen.add(book.getSourceId())) { // duplicates in the feed: keep the first
+        chunk.add(book);
+      } else if (book.getSourceId() == null) {
+        logger.warn("Skipping {} book without source id: {}", provider, book.getTitle());
+        counts[3]++;
+      }
+      if (chunk.size() == CHUNK_SIZE || (!iterator.hasNext() && !chunk.isEmpty())) {
+        syncChunk(provider, chunk, existing, counts);
         chunk.clear();
       }
     }
@@ -72,30 +78,55 @@ public class DefaultBookSyncService implements BookSyncService {
       deleted = deleteInChunks(missingIds);
     }
 
-    var result = new SyncResult(counts[0], counts[1], counts[2], deleted, deletionSkipped);
+    var result = new SyncResult(counts[0], counts[1], counts[2], counts[3], deleted, deletionSkipped);
     logger.info("Synced {} books: {}", provider, result);
     return result;
   }
 
-  private void syncBook(Book book, Map<String, SourceRef> existing, HashSet<String> seen, int[] counts) {
-    if (!seen.add(book.getSourceId())) {
-      return; // duplicate in the feed: keep the first
+  // Each chunk commits on its own, so a large feed never becomes one huge transaction. If the chunk fails, its books
+  // are retried one by one, so one bad book is skipped instead of stopping the whole sync.
+  private void syncChunk(Provider provider, List<Book> chunk, Map<String, SourceRef> existing, int[] counts) {
+    try {
+      var outcomes = transactionTemplate.execute(status -> chunk.stream().map(book -> syncBook(provider, book, existing)).toList());
+      Objects.requireNonNull(outcomes).forEach(outcome -> counts[outcome]++);
+    } catch (RuntimeException chunkFailure) {
+      for (var book : chunk) {
+        try {
+          counts[Objects.requireNonNull(transactionTemplate.execute(status -> syncBook(provider, book, existing)))]++;
+        } catch (RuntimeException bookFailure) {
+          logger.warn("Skipping {} book {} that failed to sync: {}", provider, book.getSourceId(), bookFailure.getMessage());
+          counts[3]++;
+        }
+      }
     }
+  }
+
+  // Returns the index of the counter to increase: 0 inserted, 1 updated, 2 unchanged
+  private int syncBook(Provider provider, Book book, Map<String, SourceRef> existing) {
     var hash = hashOf(book);
     var ref = existing.get(book.getSourceId());
     if (ref == null) {
-      book.setSourceHash(hash);
-      bookRepository.save(book);
-      counts[0]++;
-    } else if (hash.equals(ref.sourceHash())) {
-      counts[2]++;
-    } else {
-      var stored = bookRepository.findById(ref.id()).orElseThrow();
-      copyContent(book, stored);
-      stored.setSourceHash(hash);
-      bookRepository.save(stored);
-      counts[1]++;
+      // Insert a fresh copy: a rolled-back insert leaves its generated id on the entity, which would break a retry
+      var copy = new Book();
+      copy.setProvider(provider);
+      copy.setSourceId(book.getSourceId());
+      copy.setGoogleCoverImageUrl(book.getGoogleCoverImageUrl());
+      var summary = new BookSummary();
+      summary.setBook(copy);
+      copy.setSummary(summary);
+      copyContent(book, copy);
+      copy.setSourceHash(hash);
+      bookRepository.save(copy);
+      return 0;
     }
+    if (hash.equals(ref.sourceHash())) {
+      return 2;
+    }
+    var stored = bookRepository.findById(ref.id()).orElseThrow();
+    copyContent(book, stored);
+    stored.setSourceHash(hash);
+    bookRepository.save(stored);
+    return 1;
   }
 
   private int deleteInChunks(List<Long> ids) {

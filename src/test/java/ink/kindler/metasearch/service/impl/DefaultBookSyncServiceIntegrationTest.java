@@ -41,7 +41,7 @@ class DefaultBookSyncServiceIntegrationTest {
   void shouldInsertNewBooks() {
     var result = bookSyncService.sync(Provider.GUTENBERG, Stream.of(book("1", "A"), book("2", "B")));
 
-    assertThat(result).isEqualTo(new SyncResult(2, 0, 0, 0, false));
+    assertThat(result).isEqualTo(new SyncResult(2, 0, 0, 0, 0, false));
     assertThat(bookRepository.countByProvider(Provider.GUTENBERG)).isEqualTo(2);
   }
 
@@ -52,7 +52,7 @@ class DefaultBookSyncServiceIntegrationTest {
 
     var result = bookSyncService.sync(Provider.GUTENBERG, Stream.of(book("1", "A")));
 
-    assertThat(result).isEqualTo(new SyncResult(0, 0, 1, 0, false));
+    assertThat(result).isEqualTo(new SyncResult(0, 0, 1, 0, 0, false));
     assertThat(idOf("1")).isEqualTo(firstId);
   }
 
@@ -63,7 +63,7 @@ class DefaultBookSyncServiceIntegrationTest {
 
     var result = bookSyncService.sync(Provider.GUTENBERG, Stream.of(book("1", "B")));
 
-    assertThat(result).isEqualTo(new SyncResult(0, 1, 0, 0, false));
+    assertThat(result).isEqualTo(new SyncResult(0, 1, 0, 0, 0, false));
     transactionTemplate.executeWithoutResult(status -> {
       var stored = bookRepository.findById(firstId).orElseThrow();
       assertThat(stored.getTitle()).isEqualTo("B");
@@ -99,6 +99,16 @@ class DefaultBookSyncServiceIntegrationTest {
 
     assertThat(result.inserted()).isEqualTo(1);
     assertThat(bookRepository.findById(idOf("1")).orElseThrow().getTitle()).isEqualTo("A");
+  }
+
+  @Test
+  void shouldSkipBookThatFailsAndSyncTheRest() {
+    var tooLongTitle = "x".repeat(600);
+
+    var result = bookSyncService.sync(Provider.GUTENBERG, Stream.of(book("1", "A"), book("2", tooLongTitle), book("3", "C")));
+
+    assertThat(result).isEqualTo(new SyncResult(2, 0, 0, 1, 0, false));
+    assertThat(bookRepository.countByProvider(Provider.GUTENBERG)).isEqualTo(2);
   }
 
   @Test
