@@ -22,6 +22,9 @@ class BookRepositoryIntegrationTest {
   @Autowired
   private BookRepository bookRepository;
 
+  @Autowired
+  private BookSummaryRepository bookSummaryRepository;
+
   @BeforeEach
   void cleanDatabase() {
     bookRepository.deleteAll();
@@ -67,6 +70,43 @@ class BookRepositoryIntegrationTest {
 
     assertThat(availableBooks).size().isEqualTo(1);
     assertThat(availableBooks.getFirst().getTitle()).isEqualTo("Adventures of Huckleberry Finn");
+  }
+
+  @Test
+  void shouldDeleteBooksAndSummariesOfProviderInBulk() {
+    bookRepository.saveAll(List.of(
+        stubBook("The Adventures of Tom Sawyer", "Mark Twain", Provider.STANDARD_EBOOKS),
+        stubBook("Mark Zuckerberg", "Mark Zuckerberg", Provider.STANDARD_EBOOKS),
+        stubBook("Adventures of Huckleberry Finn", "Mark Twain", Provider.GUTENBERG)
+    ));
+
+    int deleted = bookRepository.deleteAllByProvider(Provider.STANDARD_EBOOKS);
+
+    assertThat(deleted).isEqualTo(2);
+    assertThat(bookRepository.countByProvider(Provider.STANDARD_EBOOKS)).isZero();
+    assertThat(bookRepository.countByProvider(Provider.GUTENBERG)).isEqualTo(1);
+    assertThat(bookSummaryRepository.count()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldReturnSourceRefsOfProviderOnly() {
+    var withSource = stubBook("Dracula", "Bram Stoker", Provider.STANDARD_EBOOKS);
+    withSource.setSourceId("se-1");
+    withSource.setSourceHash("h1");
+    var gutenberg = stubBook("Pride and Prejudice", "Jane Austen", Provider.GUTENBERG);
+    gutenberg.setSourceId("1342");
+    bookRepository.saveAll(List.of(
+        withSource,
+        stubBook("The Mark of Zorro", "Johnston McCulley", Provider.STANDARD_EBOOKS),
+        gutenberg
+    ));
+
+    var refs = bookRepository.findSourceRefs(Provider.STANDARD_EBOOKS);
+
+    assertThat(refs).hasSize(1);
+    assertThat(refs.getFirst().getId()).isEqualTo(withSource.getId());
+    assertThat(refs.getFirst().getSourceId()).isEqualTo("se-1");
+    assertThat(refs.getFirst().getSourceHash()).isEqualTo("h1");
   }
 
   @Test

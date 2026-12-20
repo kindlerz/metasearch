@@ -21,6 +21,12 @@ public class Book {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(name = "source_id")
+  private String sourceId;
+
+  @Column(name = "source_hash")
+  private String sourceHash;
+
   @Column(nullable = false)
   private String title;
 
@@ -65,6 +71,22 @@ public class Book {
 
   public Long getId() {
     return id;
+  }
+
+  public String getSourceId() {
+    return sourceId;
+  }
+
+  public void setSourceId(String sourceId) {
+    this.sourceId = sourceId;
+  }
+
+  public String getSourceHash() {
+    return sourceHash;
+  }
+
+  public void setSourceHash(String sourceHash) {
+    this.sourceHash = sourceHash;
   }
 
   public String getTitle() {
