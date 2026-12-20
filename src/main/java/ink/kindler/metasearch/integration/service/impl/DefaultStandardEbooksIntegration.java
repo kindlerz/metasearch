@@ -9,13 +9,11 @@ import ink.kindler.metasearch.integration.service.StandardEbooksIntegration;
 import ink.kindler.metasearch.integration.service.model.StandardEbooksBook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,37 +26,31 @@ import static ink.kindler.metasearch.util.HtmlUtil.stripHtml;
 public class DefaultStandardEbooksIntegration implements StandardEbooksIntegration {
   private static final Logger logger = LoggerFactory.getLogger(DefaultStandardEbooksIntegration.class);
 
-  private final RestTemplate restTemplate;
+  private final RestClient restClient;
   private final StandardEbooksProperties standardEbooksProperties;
 
-  public DefaultStandardEbooksIntegration(RestTemplateBuilder restTemplateBuilder, StandardEbooksProperties standardEbooksProperties) {
+  public DefaultStandardEbooksIntegration(RestClient.Builder restClientBuilder, StandardEbooksProperties standardEbooksProperties) {
     this.standardEbooksProperties = standardEbooksProperties;
-    this.restTemplate = restTemplateBuilder
-        .basicAuthentication(standardEbooksProperties.getToken(), "")
+    this.restClient = restClientBuilder
+        .defaultHeaders(headers -> headers.setBasicAuth(standardEbooksProperties.getToken(), ""))
         .build();
   }
 
   @Override
   public List<StandardEbooksBook> retrieveAllEbooksFromFeed() {
     try {
-      var responseEntity = restTemplate.exchange(standardEbooksProperties.getOpdsUrl(), HttpMethod.GET, createHeaderRequest(), Resource.class);
-      if (!responseEntity.getStatusCode().is2xxSuccessful()) {
-        logger.warn("Received none 200 response from StandardEbooks server. Response code: {}", responseEntity.getStatusCode());
-        return List.of();
-      }
-      return convertResponseBodyToFeedEntries(responseEntity.getBody())
+      var body = restClient.get()
+          .uri(standardEbooksProperties.getOpdsUrl())
+          .accept(MediaType.APPLICATION_ATOM_XML)
+          .retrieve()
+          .body(Resource.class);
+      return convertResponseBodyToFeedEntries(body)
           .parallelStream()
           .map(this::mapToBook).toList();
-    } catch (HttpClientErrorException | HttpServerErrorException exception) {
+    } catch (RestClientResponseException exception) {
       logger.error("Request failed with status {}: {}", exception.getStatusCode(), exception.getResponseBodyAsString());
       return List.of();
     }
-  }
-
-  private HttpEntity<Void> createHeaderRequest() {
-    var headers = new HttpHeaders();
-    headers.setAccept(List.of(MediaType.APPLICATION_ATOM_XML));
-    return new HttpEntity<>(headers);
   }
 
   private StandardEbooksBook mapToBook(SyndEntry syndEntry) {

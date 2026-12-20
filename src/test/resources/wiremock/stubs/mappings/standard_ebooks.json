@@ -5,6 +5,9 @@
     "headers": {
       "Accept": {
         "equalTo": "application/atom+xml"
+      },
+      "Authorization": {
+        "equalTo": "Basic VE9LRU46"
       }
     }
   },
