@@ -7,6 +7,8 @@ import ink.kindler.metasearch.integration.service.model.GutenbergBook;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.slf4j.Logger;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -48,7 +50,10 @@ public class DefaultGutenbergIntegration implements GutenbergIntegration {
 
   public DefaultGutenbergIntegration(RestClient.Builder restClientBuilder, GutenbergProperties gutenbergProperties) {
     this.gutenbergProperties = gutenbergProperties;
+    // Caps the whole download, body included, so a stalled transfer can't hold the single scheduler thread forever
     this.restClient = restClientBuilder
+        .requestFactory(ClientHttpRequestFactoryBuilder.jdk()
+            .build(HttpClientSettings.defaults().withReadTimeout(gutenbergProperties.getDownloadTimeout())))
         .defaultHeader(HttpHeaders.USER_AGENT, "metasearch (+https://kindler.ink)")
         .build();
     // The archive comes from the internet, so no DTDs and no external entities (XXE)

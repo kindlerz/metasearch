@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -56,6 +57,15 @@ class GutenbergIntegrationIntegrationTest {
   }
 
   @Test
+  void shouldThrowWhenDownloadStalls() throws IOException {
+    var before = tempArchives();
+    var integration = integrationFor("/cache/epub/feeds/stalled.tar.bz2", Duration.ofSeconds(1));
+
+    assertThatThrownBy(integration::streamCatalog).isInstanceOf(GutenbergCatalogException.class);
+    assertThat(tempArchives()).isEqualTo(before);
+  }
+
+  @Test
   void shouldDeleteTempFileWhenStreamIsClosed() throws IOException {
     var before = tempArchives();
 
@@ -68,8 +78,13 @@ class GutenbergIntegrationIntegrationTest {
   }
 
   private static GutenbergIntegration integrationFor(String path) {
+    return integrationFor(path, Duration.ofMinutes(1));
+  }
+
+  private static GutenbergIntegration integrationFor(String path, Duration downloadTimeout) {
     var properties = new GutenbergProperties();
     ReflectionTestUtils.setField(properties, "rdfUrl", wireMock.baseUrl() + path);
+    ReflectionTestUtils.setField(properties, "downloadTimeout", downloadTimeout);
     return new DefaultGutenbergIntegration(RestClient.builder(), properties);
   }
 
