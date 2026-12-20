@@ -13,3 +13,7 @@ standard-ebooks:
 gutenberg-australia:
   enabled: false
   always-reindex: true
+
+gutenberg:
+  rdf-url: http://localhost:${wiremock.server.port:0}/cache/epub/feeds/rdf-files.tar.bz2
+  cron: "-"
