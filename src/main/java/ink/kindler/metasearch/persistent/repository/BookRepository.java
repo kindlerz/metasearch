@@ -3,9 +3,12 @@ package ink.kindler.metasearch.persistent.repository;
 import ink.kindler.metasearch.persistent.entity.Book;
 import ink.kindler.metasearch.persistent.entity.Provider;
 import ink.kindler.metasearch.persistent.projection.BookOverview;
+import ink.kindler.metasearch.persistent.projection.SourceRef;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -27,7 +30,17 @@ public interface BookRepository extends JpaRepository<Book, Long> {
       """)
   List<BookOverview> searchBooks(@Param("provider") Provider provider, @Param("query") String query, Pageable pageable);
 
-  void deleteAllByProvider(Provider provider);
+  // Bulk delete; book_summary rows go through the ON DELETE CASCADE foreign key
+  @Modifying
+  @Query("DELETE FROM Book b WHERE b.provider = :provider")
+  int deleteAllByProvider(@Param("provider") Provider provider);
+
+  @Modifying
+  @Query("DELETE FROM Book b WHERE b.id IN :ids")
+  int deleteByIdIn(@Param("ids") Collection<Long> ids);
+
+  @Query("SELECT new ink.kindler.metasearch.persistent.projection.SourceRef(b.id, b.sourceId, b.sourceHash) FROM Book b WHERE b.provider = :provider AND b.sourceId IS NOT NULL")
+  List<SourceRef> findSourceRefs(@Param("provider") Provider provider);
 
   int countByProvider(Provider provider);
 }
