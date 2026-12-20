@@ -39,6 +39,7 @@ class StandardEbooksIntegrationIntegrationTest {
   @Test
   void shouldRetrieveAllEbooksFromFeed() {
     var expectedEbooks = List.of(new StandardEbooksBook(
+        "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man",
         "The Invisible Man",
         "H. G. Wells",
         "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/downloads/cover-thumbnail.jpg",
@@ -49,6 +50,7 @@ class StandardEbooksIntegrationIntegrationTest {
         "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/text/single-page",
         Instant.parse("2025-10-08T21:56:51Z")),
         new StandardEbooksBook(
+        "https://standardebooks.org/ebooks/helen-herron-taft/recollections-of-full-years",
         "Recollections of Full Years",
         "Helen Herron Taft",
         "https://standardebooks.org/ebooks/helen-herron-taft/recollections-of-full-years/downloads/cover-thumbnail.jpg",
@@ -63,6 +65,27 @@ class StandardEbooksIntegrationIntegrationTest {
     var ebooks = standardEbooksIntegration.retrieveAllEbooksFromFeed();
 
     assertThat(ebooks).isEqualTo(expectedEbooks);
+  }
+
+  @Test
+  void shouldStoreNullForMissingLink() {
+    var originalUrl = properties.getOpdsUrl();
+    ReflectionTestUtils.setField(properties, "opdsUrl",
+        "http://localhost:" + wireMockServer.port() + "/feeds/opds/all?variant=noKobo");
+    try {
+      var ebooks = standardEbooksIntegration.retrieveAllEbooksFromFeed();
+
+      assertThat(ebooks).hasSize(1);
+      var ebook = ebooks.getFirst();
+      assertThat(ebook.kobo()).isNull();
+      assertThat(ebook.id()).isEqualTo("https://standardebooks.org/ebooks/h-g-wells/the-invisible-man");
+      assertThat(ebook.epub()).isEqualTo("https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/downloads/h-g-wells_the-invisible-man.epub?source=feed");
+      assertThat(ebook.azw()).isEqualTo("https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/downloads/h-g-wells_the-invisible-man.azw3?source=feed");
+      assertThat(ebook.html()).isEqualTo("https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/text/single-page");
+      assertThat(ebook.coverImage()).isEqualTo("https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/downloads/cover-thumbnail.jpg");
+    } finally {
+      ReflectionTestUtils.setField(properties, "opdsUrl", originalUrl);
+    }
   }
 
   @Test
