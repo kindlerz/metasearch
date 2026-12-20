@@ -11,12 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.util.List;
 
@@ -24,14 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class SearchControllerIntegrationTest {
 
-  @LocalServerPort
-  private int port;
-
   @Autowired
-  private TestRestTemplate restTemplate;
+  private RestTestClient restTestClient;
 
   @Autowired
   private BookRepository bookRepository;
@@ -49,18 +44,20 @@ class SearchControllerIntegrationTest {
 
   @Test
   void shouldSearchBook() {
-    var endpoint = "http://localhost:%s/v1/books/search?q=mark&provider=STANDARD_EBOOKS".formatted(port);
     var expectedResponse = List.of(
         new BookOverviewResponse(4L, "The Mark of Zorro", "Johnston McCulley", "https://coverimageurl.com"),
         new BookOverviewResponse(1L, "The Adventures of Tom Sawyer", "Mark Twain", "https://coverimageurl.com")
     );
 
-    var responseEntity = restTemplate.exchange(endpoint, HttpMethod.GET, null, new ParameterizedTypeReference<List<BookOverviewResponse>>() {
-    });
+    var foundBooks = restTestClient.get().uri("/v1/books/search?q=mark&provider=STANDARD_EBOOKS")
+        .exchange()
+        .expectStatus().is2xxSuccessful()
+        .expectBody(new ParameterizedTypeReference<List<BookOverviewResponse>>() {
+        })
+        .returnResult()
+        .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode().is2xxSuccessful()).isTrue();
-    assertThat(responseEntity.hasBody()).isTrue();
-    var foundBooks = responseEntity.getBody();
+    assertThat(foundBooks).isNotNull();
 
     assertThat(foundBooks)
         .usingRecursiveComparison()
@@ -70,7 +67,6 @@ class SearchControllerIntegrationTest {
 
   @Test
   void shouldRetrieveBookById() {
-    var endpoint = "http://localhost:%s/v1/books/1".formatted(port);
     var expectedResponse = new BookResponse(
         1L,
         "The Adventures of Tom Sawyer",
@@ -84,11 +80,14 @@ class SearchControllerIntegrationTest {
         "Test summary"
     );
 
-    var responseEntity = restTemplate.getForEntity(endpoint, BookResponse.class);
+    var foundBook = restTestClient.get().uri("/v1/books/1")
+        .exchange()
+        .expectStatus().is2xxSuccessful()
+        .expectBody(BookResponse.class)
+        .returnResult()
+        .getResponseBody();
 
-    assertThat(responseEntity.getStatusCode().is2xxSuccessful()).isTrue();
-    assertThat(responseEntity.hasBody()).isTrue();
-    var foundBook = responseEntity.getBody();
+    assertThat(foundBook).isNotNull();
 
     assertThat(foundBook)
         .usingRecursiveComparison()
