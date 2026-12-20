@@ -24,6 +24,11 @@ standard-ebooks:
   token: TOKEN
   opds-url: https://standardebooks.org/feeds/opds/all
 
+gutenberg:
+  rdf-url: https://www.gutenberg.org/cache/epub/feeds/rdf-files.tar.bz2
+  download-timeout: 15m
+  cron: "0 0 19 * * SUN"
+
 gutenberg-australia:
   enabled: true
   always-reindex: false

@@ -34,4 +34,20 @@ class StringUtilTest {
         Arguments.of("Discussion", false)
     );
   }
+
+  @MethodSource("gutenbergNames")
+  @ParameterizedTest
+  void shouldConvertGutenbergNamesToDisplayNames(String gutenbergName, String displayName) {
+    assertThat(StringUtil.toDisplayName(gutenbergName)).isEqualTo(displayName);
+  }
+
+  private static Stream<Arguments> gutenbergNames() {
+    return Stream.of(
+        Arguments.of("Austen, Jane", "Jane Austen"),
+        Arguments.of("Lewis, C. S. (Clive Staples)", "C. S. Lewis"),
+        Arguments.of("King, Martin Luther, Jr.", "Martin Luther King"),
+        Arguments.of("Homer", "Homer"),
+        Arguments.of("  Twain, Mark  ", "Mark Twain")
+    );
+  }
 }

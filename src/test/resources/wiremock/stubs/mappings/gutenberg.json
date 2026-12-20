@@ -1,0 +1,40 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "/cache/epub/feeds/rdf-files.tar.bz2"
+      },
+      "response": {
+        "status": 200,
+        "bodyFileName": "gutenberg/rdf-files.tar.bz2",
+        "headers": {
+          "Content-Type": "application/octet-stream"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/cache/epub/feeds/stalled.tar.bz2"
+      },
+      "response": {
+        "status": 200,
+        "bodyFileName": "gutenberg/rdf-files.tar.bz2",
+        "chunkedDribbleDelay": {
+          "numberOfChunks": 2,
+          "totalDuration": 6000
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/cache/epub/feeds/broken.tar.bz2"
+      },
+      "response": {
+        "status": 503
+      }
+    }
+  ]
+}
