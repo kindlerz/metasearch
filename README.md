@@ -87,3 +87,7 @@ $ curl 'http://localhost:8080/v1/books/58'
 $ docker exec [CONTAINER_ID] mysqldump -uroot -psecret --no-create-info --skip-add-drop-table --skip-comments --complete-insert metasearch book book_summary > book_tables_dump.sql
 $ grep '^INSERT INTO' book_tables_dump.sql > clean_seed.sql
 ```
+
+## License
+
+Metasearch is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
