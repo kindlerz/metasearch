@@ -30,6 +30,7 @@ dependencies {
 	implementation 'net.javacrumbs.shedlock:shedlock-spring:7.11.0'
 	implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.11.0'
 	implementation 'org.apache.commons:commons-csv:1.14.1'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 	runtimeOnly 'com.mysql:mysql-connector-j'
