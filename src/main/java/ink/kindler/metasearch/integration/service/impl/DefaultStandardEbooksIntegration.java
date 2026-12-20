@@ -1,6 +1,7 @@
 package ink.kindler.metasearch.integration.service.impl;
 
 import com.rometools.rome.feed.synd.SyndEntry;
+import com.rometools.rome.feed.synd.SyndLink;
 import com.rometools.rome.io.FeedException;
 import com.rometools.rome.io.SyndFeedInput;
 import com.rometools.rome.io.XmlReader;
@@ -19,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 import static ink.kindler.metasearch.util.HtmlUtil.stripHtml;
 
@@ -55,16 +57,23 @@ public class DefaultStandardEbooksIntegration implements StandardEbooksIntegrati
 
   private StandardEbooksBook mapToBook(SyndEntry syndEntry) {
     return new StandardEbooksBook(
+        syndEntry.getUri(),
         syndEntry.getTitle(),
         syndEntry.getAuthor(),
-        syndEntry.getLinks().get(2).getHref(),
+        findHref(syndEntry, link -> "http://opds-spec.org/image/thumbnail".equals(link.getRel())),
         stripHtml(syndEntry.getContents().getFirst().getValue()),
-        syndEntry.getLinks().get(3).getHref(), // Epub
-        syndEntry.getLinks().get(5).getHref(), // Kobo
-        syndEntry.getLinks().get(6).getHref(), // Azw3
-        syndEntry.getLinks().get(7).getHref(), // Html
+        // The first epub is the "Recommended compatible epub"; the "Advanced epub" comes after it
+        findHref(syndEntry, link -> "application/epub+zip".equals(link.getType())),
+        findHref(syndEntry, link -> "application/kepub+zip".equals(link.getType())),
+        findHref(syndEntry, link -> "application/x-mobipocket-ebook".equals(link.getType())),
+        findHref(syndEntry, link -> "http://opds-spec.org/acquisition/open-access".equals(link.getRel())
+            && "application/xhtml+xml".equals(link.getType())),
         syndEntry.getUpdatedDate().toInstant()
     );
+  }
+
+  private String findHref(SyndEntry syndEntry, Predicate<SyndLink> match) {
+    return syndEntry.getLinks().stream().filter(match).map(SyndLink::getHref).findFirst().orElse(null);
   }
 
   private List<SyndEntry> convertResponseBodyToFeedEntries(Resource body) {

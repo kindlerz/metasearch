@@ -99,6 +99,7 @@ class StandardEbooksIndexerIntegrationTest {
 
   private List<StandardEbooksBook> stubStandardEbooksBooks() {
     return List.of(new StandardEbooksBook(
+            "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man",
             "The Invisible Man",
             "H. G. Wells",
             "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/downloads/cover-thumbnail.jpg",
@@ -109,6 +110,7 @@ class StandardEbooksIndexerIntegrationTest {
             "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man/text/single-page",
             Instant.parse("2025-10-08T21:56:51Z")),
         new StandardEbooksBook(
+            "https://standardebooks.org/ebooks/helen-herron-taft/recollections-of-full-years",
             "Recollections of Full Years",
             "Helen Herron Taft",
             "https://standardebooks.org/ebooks/helen-herron-taft/recollections-of-full-years/downloads/cover-thumbnail.jpg",
