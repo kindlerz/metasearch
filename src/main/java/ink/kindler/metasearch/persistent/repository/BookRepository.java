@@ -30,6 +30,24 @@ public interface BookRepository extends JpaRepository<Book, Long> {
       """)
   List<BookOverview> searchBooks(@Param("provider") Provider provider, @Param("query") String query, Pageable pageable);
 
+  // Exact title first, then title prefix, then full-text relevance
+  @Query(value = """
+        SELECT b.id AS id,
+            b.title AS title,
+            b.author AS author,
+            b.cover_image_url AS coverImageUrl,
+            b.google_cover_image_url AS googleCoverImageUrl
+        FROM book b
+        WHERE b.provider = :provider
+          AND MATCH(b.title, b.author) AGAINST(:booleanQuery IN BOOLEAN MODE)
+        ORDER BY LOWER(b.title) = LOWER(:rawQuery) DESC,
+            LOWER(b.title) LIKE CONCAT(LOWER(:rawQuery), '%') DESC,
+            MATCH(b.title, b.author) AGAINST(:booleanQuery IN BOOLEAN MODE) DESC,
+            b.title ASC
+      """, nativeQuery = true)
+  List<BookOverview> searchBooksFullText(@Param("provider") String provider, @Param("booleanQuery") String booleanQuery,
+      @Param("rawQuery") String rawQuery, Pageable pageable);
+
   // Bulk delete; book_summary rows go through the ON DELETE CASCADE foreign key
   @Modifying
   @Query("DELETE FROM Book b WHERE b.provider = :provider")

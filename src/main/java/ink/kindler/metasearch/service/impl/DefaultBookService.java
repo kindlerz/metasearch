@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+import static ink.kindler.metasearch.util.StringUtil.toBooleanModeQuery;
+
 @Service
 public class DefaultBookService implements BookService {
   private final BookRepository bookRepository;
@@ -32,7 +34,12 @@ public class DefaultBookService implements BookService {
 
   @Override
   public List<BookOverview> searchBooksByProviderAndTitleOrAuthorMatching(Provider provider, String query) {
-    return bookRepository.searchBooks(provider, query, PageRequest.of(0, 50));
+    var booleanQuery = toBooleanModeQuery(query);
+    // No usable word (too short or stopwords only): full-text can't match, so fall back to LIKE
+    if (booleanQuery.isEmpty()) {
+      return bookRepository.searchBooks(provider, query, PageRequest.of(0, 50));
+    }
+    return bookRepository.searchBooksFullText(provider.name(), booleanQuery, query, PageRequest.of(0, 50));
   }
 
   @Override

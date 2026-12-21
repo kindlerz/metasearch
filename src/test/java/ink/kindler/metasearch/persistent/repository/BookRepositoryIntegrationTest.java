@@ -4,12 +4,16 @@ import ink.kindler.metasearch.TestcontainersConfiguration;
 import ink.kindler.metasearch.persistent.entity.Book;
 import ink.kindler.metasearch.persistent.entity.BookSummary;
 import ink.kindler.metasearch.persistent.entity.Provider;
+import ink.kindler.metasearch.persistent.projection.BookOverview;
+import ink.kindler.metasearch.service.impl.DefaultBookService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -122,6 +126,74 @@ class BookRepositoryIntegrationTest {
     int availableBookCount = bookRepository.countByProvider(Provider.STANDARD_EBOOKS);
 
     assertThat(availableBookCount).isEqualTo(2);
+  }
+
+  // FULLTEXT only sees committed rows, so these tests run outside the test-managed (rolled back) transaction
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void shouldMatchPartialWords() {
+    saveFullTextFixture();
+
+    assertThat(searchGutenbergTitles("pride prej")).containsExactly("Pride and Prejudice");
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void shouldRankExactTitleFirst() {
+    saveFullTextFixture();
+
+    assertThat(searchGutenbergTitles("dracula")).containsExactly("Dracula", "Dracula's Guest", "The Annotated Dracula");
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void shouldMatchAuthor() {
+    saveFullTextFixture();
+
+    assertThat(searchGutenbergTitles("twain")).containsExactly("The Adventures of Tom Sawyer");
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void shouldRequireAllWords() {
+    saveFullTextFixture();
+
+    assertThat(searchGutenbergTitles("mark zorro")).containsExactly("The Mark of Zorro");
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void shouldFallBackToLikeForStopwordOnlyQuery() {
+    saveFullTextFixture();
+
+    assertThat(searchGutenbergTitles("of")).contains("The Mark of Zorro", "The Adventures of Tom Sawyer");
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void shouldMatchAccentedPrefix() {
+    saveFullTextFixture();
+
+    assertThat(searchGutenbergTitles("misé")).containsExactly("Les Misérables");
+  }
+
+  private void saveFullTextFixture() {
+    bookRepository.saveAll(List.of(
+        stubBook("Dracula", "Bram Stoker", Provider.GUTENBERG),
+        stubBook("Dracula's Guest", "Bram Stoker", Provider.GUTENBERG),
+        stubBook("The Annotated Dracula", "Abe Author", Provider.GUTENBERG),
+        stubBook("Pride and Prejudice", "Jane Austen", Provider.GUTENBERG),
+        stubBook("The Mark of Zorro", "Johnston McCulley", Provider.GUTENBERG),
+        stubBook("The Adventures of Tom Sawyer", "Mark Twain", Provider.GUTENBERG),
+        stubBook("Les Misérables", "Victor Hugo", Provider.GUTENBERG),
+        stubBook("Dracula", "Bram Stoker", Provider.STANDARD_EBOOKS)
+    ));
+  }
+
+  private List<String> searchGutenbergTitles(String query) {
+    return new DefaultBookService(bookRepository)
+        .searchBooksByProviderAndTitleOrAuthorMatching(Provider.GUTENBERG, query)
+        .stream().map(BookOverview::getTitle).toList();
   }
 
   private Book stubBook(String title, String author, Provider bookProvider) {

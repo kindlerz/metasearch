@@ -59,10 +59,10 @@ class SearchControllerIntegrationTest {
 
     assertThat(foundBooks).isNotNull();
 
+    // Neither title is an exact or prefix match for "mark", so only full-text relevance orders them
     assertThat(foundBooks)
-        .usingRecursiveComparison()
-        .ignoringFields("id")
-        .isEqualTo(expectedResponse);
+        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
+        .containsExactlyInAnyOrderElementsOf(expectedResponse);
   }
 
   @Test
