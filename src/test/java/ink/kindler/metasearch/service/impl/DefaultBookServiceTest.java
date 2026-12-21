@@ -69,6 +69,18 @@ class DefaultBookServiceTest {
   }
 
   @Test
+  void shouldFallBackToLikeSearchWhenFullTextFindsNothing() {
+    var foundBooks = List.of(mock(BookOverview.class));
+
+    when(bookRepository.searchBooksFullText("GUTENBERG", "+國演義*", "國演義", PageRequest.of(0, 50))).thenReturn(List.of());
+    when(bookRepository.searchBooks(Provider.GUTENBERG, "國演義", PageRequest.of(0, 50))).thenReturn(foundBooks);
+
+    var result = bookService.searchBooksByProviderAndTitleOrAuthorMatching(Provider.GUTENBERG, "國演義");
+
+    assertThat(result).isEqualTo(foundBooks);
+  }
+
+  @Test
   void shouldFindBookById() {
     var foundBook = Optional.of(mock(Book.class));
 

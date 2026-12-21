@@ -35,11 +35,11 @@ public class DefaultBookService implements BookService {
   @Override
   public List<BookOverview> searchBooksByProviderAndTitleOrAuthorMatching(Provider provider, String query) {
     var booleanQuery = toBooleanModeQuery(query);
-    // No usable word (too short or stopwords only): full-text can't match, so fall back to LIKE
-    if (booleanQuery.isEmpty()) {
-      return bookRepository.searchBooks(provider, query, PageRequest.of(0, 50));
-    }
-    return bookRepository.searchBooksFullText(provider.name(), booleanQuery, query, PageRequest.of(0, 50));
+    var found = booleanQuery.isEmpty()
+        ? List.<BookOverview>of()
+        : bookRepository.searchBooksFullText(provider.name(), booleanQuery, query, PageRequest.of(0, 50));
+    // Fall back to LIKE when full-text can't match: stopword-only queries, or text InnoDB tokenizes differently (CJK, NFD)
+    return found.isEmpty() ? bookRepository.searchBooks(provider, query, PageRequest.of(0, 50)) : found;
   }
 
   @Override
