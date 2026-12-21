@@ -50,4 +50,22 @@ class StringUtilTest {
         Arguments.of("  Twain, Mark  ", "Mark Twain")
     );
   }
+
+  @MethodSource("booleanModeQueries")
+  @ParameterizedTest
+  void shouldBuildBooleanModeQuery(String raw, String booleanModeQuery) {
+    assertThat(StringUtil.toBooleanModeQuery(raw)).isEqualTo(booleanModeQuery);
+  }
+
+  private static Stream<Arguments> booleanModeQueries() {
+    return Stream.of(
+        Arguments.of("Pride and Prejudice", "+pride* +and* +prejudice*"),
+        Arguments.of("pride prej", "+pride* +prej*"),
+        Arguments.of("The Invisible Man", "+invisible* +man*"),
+        Arguments.of("of", ""),
+        Arguments.of("C++ & Java!", "+java*"),
+        Arguments.of("1984", "+1984*"),
+        Arguments.of("Les Misérables", "+les* +misérables*")
+    );
+  }
 }

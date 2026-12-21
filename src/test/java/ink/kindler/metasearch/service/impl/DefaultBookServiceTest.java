@@ -45,13 +45,37 @@ class DefaultBookServiceTest {
   }
 
   @Test
-  void shouldSearchBooksByProviderAndAuthorOrTitle() {
+  void shouldSearchBooksWithFullText() {
     var foundBooks = List.of(mock(BookOverview.class), mock(BookOverview.class));
 
-    when(bookRepository.searchBooks(Provider.STANDARD_EBOOKS, "Mark", PageRequest.of(0, 50)))
+    when(bookRepository.searchBooksFullText("GUTENBERG", "+pride* +prej*", "pride prej", PageRequest.of(0, 50)))
         .thenReturn(foundBooks);
 
-    var result = bookService.searchBooksByProviderAndTitleOrAuthorMatching(Provider.STANDARD_EBOOKS, "Mark");
+    var result = bookService.searchBooksByProviderAndTitleOrAuthorMatching(Provider.GUTENBERG, "pride prej");
+
+    assertThat(result).isEqualTo(foundBooks);
+  }
+
+  @Test
+  void shouldFallBackToLikeSearchWhenNoWordIsUsable() {
+    var foundBooks = List.of(mock(BookOverview.class));
+
+    when(bookRepository.searchBooks(Provider.GUTENBERG, "of", PageRequest.of(0, 50))).thenReturn(foundBooks);
+
+    var result = bookService.searchBooksByProviderAndTitleOrAuthorMatching(Provider.GUTENBERG, "of");
+
+    assertThat(result).isEqualTo(foundBooks);
+    verify(bookRepository, never()).searchBooksFullText(any(), any(), any(), any());
+  }
+
+  @Test
+  void shouldFallBackToLikeSearchWhenFullTextFindsNothing() {
+    var foundBooks = List.of(mock(BookOverview.class));
+
+    when(bookRepository.searchBooksFullText("GUTENBERG", "+國演義*", "國演義", PageRequest.of(0, 50))).thenReturn(List.of());
+    when(bookRepository.searchBooks(Provider.GUTENBERG, "國演義", PageRequest.of(0, 50))).thenReturn(foundBooks);
+
+    var result = bookService.searchBooksByProviderAndTitleOrAuthorMatching(Provider.GUTENBERG, "國演義");
 
     assertThat(result).isEqualTo(foundBooks);
   }
